@@ -59,11 +59,20 @@ DECLARE
     v_agreement_id bigint;
     v_status text;
 BEGIN
-    SELECT id, status INTO v_agreement_id, v_status
+    IF p_amount IS NULL OR p_amount <= 0 THEN
+        RAISE EXCEPTION 'Payment amount must be positive';
+    END IF;
+
+    IF p_reference IS NULL OR btrim(p_reference) = '' THEN
+        RAISE EXCEPTION 'Payment reference must not be empty';
+    END IF;
+
+    SELECT id, status
+    INTO v_agreement_id, v_status
     FROM isp.agreement
     WHERE code = p_agreement_code;
 
-    IF v_agreement_id IS NULL THEN
+    IF NOT FOUND THEN
         RAISE EXCEPTION 'Agreement not found: %', p_agreement_code;
     END IF;
 
@@ -79,18 +88,27 @@ $$;
 CREATE OR REPLACE FUNCTION isp.audit_ledger() RETURNS trigger
 LANGUAGE plpgsql
 AS $$
+DECLARE
+    v_row_id bigint;
+    v_detail jsonb;
 BEGIN
-    INSERT INTO isp.audit(table_name, row_id, action, detail)
-    VALUES (
-        TG_TABLE_NAME,
-        COALESCE(NEW.id, OLD.id),
-        TG_OP,
-        to_jsonb(COALESCE(NEW, OLD))
-    );
-
-    RETURN COALESCE(NEW, OLD);
+    IF TG_OP = 'DELETE' THEN
+        v_row_id := OLD.id;
+        v_detail := to_jsonb(OLD);
+        INSERT INTO isp.audit(table_name, row_id, action, detail)
+        VALUES (TG_TABLE_NAME, v_row_id, TG_OP, v_detail);
+        RETURN OLD;
+    ELSE
+        v_row_id := NEW.id;
+        v_detail := to_jsonb(NEW);
+        INSERT INTO isp.audit(table_name, row_id, action, detail)
+        VALUES (TG_TABLE_NAME, v_row_id, TG_OP, v_detail);
+        RETURN NEW;
+    END IF;
 END;
 $$;
+
+DROP TRIGGER IF EXISTS ledger_audit ON isp.ledger;
 
 CREATE TRIGGER ledger_audit
 AFTER INSERT OR UPDATE OR DELETE ON isp.ledger
