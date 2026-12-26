@@ -34,6 +34,14 @@ def run_psql(sql, *, expect_success=True):
     )
 
 
+def expect_error(sql, expected_text, description):
+    output = run_psql(sql, expect_success=False)
+    if expected_text not in output:
+        raise RuntimeError(
+            description + " завершился не ожидаемой ошибкой: " + output.strip()
+        )
+
+
 def wait_for_database():
     print("Ожидание готовности PostgreSQL...")
     for attempt in range(30):
@@ -56,36 +64,42 @@ def wait_for_database():
 def check_report():
     print("\n=== Проверка представления isp.report ===")
     output = run_psql(
-        "SELECT code, plan_name, monthly_fee, paid "
-        "FROM isp.report ORDER BY code;"
+        "SELECT CASE WHEN "
+        "(SELECT count(*) FROM isp.report) = 3 "
+        "AND (SELECT paid FROM isp.report WHERE code = 'D-001') = 300 "
+        "AND (SELECT paid FROM isp.report WHERE code = 'D-002') = 750 "
+        "AND (SELECT paid FROM isp.report WHERE code = 'D-003') = 0 "
+        "THEN 'OK' ELSE 'FAIL' END;"
     )
-    for expected in ("D-001", "D-002", "D-003"):
-        if expected not in output:
-            raise RuntimeError("В отчёте отсутствует договор " + expected)
-    print("OK: отчёт содержит все три тестовых договора.")
+    if output.strip() != "OK":
+        raise RuntimeError("Состав или суммы в isp.report не совпадают с ожидаемыми.")
+    print("OK: все договоры и суммы в отчёте соответствуют тестовым данным.")
 
 
 def check_constraints():
     print("\n=== Проверка ограничений базы данных ===")
 
-    run_psql(
+    expect_error(
         "INSERT INTO isp.ledger(agreement_id, amount, reference) "
         "VALUES (999999, 100, 'CHECK-FK-FAIL');",
-        expect_success=False,
+        "foreign key",
+        "Проверка внешнего ключа",
     )
     print("OK: внешний ключ отклонил несуществующий договор.")
 
-    run_psql(
+    expect_error(
         "INSERT INTO isp.ledger(agreement_id, amount, reference) "
         "VALUES (1, 0, 'CHECK-AMOUNT-FAIL');",
-        expect_success=False,
+        "check constraint",
+        "Проверка CHECK",
     )
     print("OK: CHECK отклонил нулевую сумму.")
 
-    run_psql(
+    expect_error(
         "INSERT INTO isp.ledger(agreement_id, amount, reference) "
         "VALUES (1, 100, 'PAY-001');",
-        expect_success=False,
+        "duplicate key",
+        "Проверка UNIQUE",
     )
     print("OK: UNIQUE отклонил повторный номер платежа.")
 
