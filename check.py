@@ -54,7 +54,7 @@ def wait_for_database():
 
 
 def check_report():
-    print("\\n=== Проверка представления isp.report ===")
+    print("\n=== Проверка представления isp.report ===")
     output = run_psql(
         "SELECT code, plan_name, monthly_fee, paid "
         "FROM isp.report ORDER BY code;"
@@ -66,7 +66,7 @@ def check_report():
 
 
 def check_constraints():
-    print("\\n=== Проверка ограничений базы данных ===")
+    print("\n=== Проверка ограничений базы данных ===")
 
     run_psql(
         "INSERT INTO isp.ledger(agreement_id, amount, reference) "
@@ -91,7 +91,7 @@ def check_constraints():
 
 
 def check_payment_procedure():
-    print("\\n=== Проверка процедуры isp.post_payment ===")
+    print("\n=== Проверка процедуры isp.post_payment ===")
 
     run_psql(
         "BEGIN; "
@@ -123,7 +123,7 @@ def check_payment_procedure():
 
 
 def check_audit_trigger():
-    print("\\n=== Проверка триггера аудита ===")
+    print("\n=== Проверка триггера аудита ===")
     run_psql(
         "BEGIN; "
         "INSERT INTO isp.ledger(agreement_id, amount, reference) "
@@ -145,16 +145,16 @@ def check_audit_trigger():
 
 
 def check_mailpit():
-    print("\\n=== Проверка отправки тестового письма ===")
+    print("\n=== Проверка отправки тестового письма ===")
     try:
         with smtplib.SMTP("127.0.0.1", 1025, timeout=10) as smtp:
             smtp.sendmail(
                 "test@local",
                 ["admin@local"],
-                "Subject: provider-lab test\\r\\n"
-                "From: test@local\\r\\n"
-                "To: admin@local\\r\\n"
-                "\\r\\n"
+                "Subject: provider-lab test\r\n"
+                "From: test@local\r\n"
+                "To: admin@local\r\n"
+                "\r\n"
                 "Hello from provider-lab",
             )
     except (OSError, smtplib.SMTPException) as error:
@@ -183,7 +183,7 @@ def main():
             failures.append((name, str(error)))
             print("ОШИБКА [" + name + "]: " + str(error))
 
-    print("\\n=== Итог проверки ===")
+    print("\n=== Итог проверки ===")
     if failures:
         for name, error in failures:
             print("- " + name + ": " + error)
@@ -198,5 +198,5 @@ if __name__ == "__main__":
     try:
         sys.exit(main())
     except KeyboardInterrupt:
-        print("\\nПроверка прервана пользователем.")
+        print("\nПроверка прервана пользователем.")
         sys.exit(130)
