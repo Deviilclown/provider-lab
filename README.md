@@ -56,6 +56,12 @@
 
 Для ручного просмотра структуры и отчёта выполните:
 
+В Windows PowerShell выполните:
+
+    Get-Content .\02_inspect.sql | docker compose exec -T db psql -U postgres -d provider_lab
+
+В Bash или Git Bash:
+
     docker compose exec -T db psql -U postgres -d provider_lab -f /dev/stdin < 02_inspect.sql
 
 ## Остановка
