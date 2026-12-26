@@ -26,7 +26,7 @@ def run_psql(sql, *, expect_success=True):
     return run_command(
         [
             "docker", "compose", "exec", "-T", "db",
-            "psql", "-X", "-v", "ON_ERROR_STOP=1",
+            "psql", "-X", "-A", "-t", "-v", "ON_ERROR_STOP=1",
             "-U", "postgres", "-d", "provider_lab",
             "-c", sql,
         ],
